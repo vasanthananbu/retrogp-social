@@ -33,7 +33,7 @@ export async function getRaceInsights(state: LiveState): Promise<string> {
 
   try {
     const ai = getAI();
-    const model = ai.getGenerativeModel({ model: "gemini-2.5-flash" }, { apiVersion: 'v1' });
+    const model = ai.getGenerativeModel({ model: "gemini-1.5-flash" }, { apiVersion: 'v1' });
     const response = await model.generateContent(prompt);
     return response.response.text() || "NO_SIGNAL // AWAITING_FEED";
   } catch (error) {
@@ -45,14 +45,16 @@ export async function getRaceInsights(state: LiveState): Promise<string> {
 export async function generateAIQuest(state: LiveState): Promise<Partial<SideQuest> | null> {
   const prompt = `
     Based on the F1 race state below, generate a new fan engagement 'Side Quest'.
-    It can be a POLL or a QUIZ.
+    It can be a POLL, a QUIZ, or a PREDICTION.
+    
+    For PREDICTIONS, focus on upcoming events like "Will there be a SAFETY CAR?", "Will [Driver] finish on the PODIUM?", or "Will there be another OVERTAKE in the next 5 laps?".
     
     Current State:
     - Top 3: ${JSON.stringify(Object.values(state.drivers).filter(d => state.positions[d.driver_number] <= 3).map(d => d.full_name))}
     
     Return a JSON object:
     {
-      "type": "POLL" or "QUIZ",
+      "type": "POLL" or "QUIZ" or "PREDICTION",
       "title": "Short catchy title",
       "description": "Engaging description",
       "options": ["Option 1", "Option 2", "Option 3"],
@@ -62,7 +64,7 @@ export async function generateAIQuest(state: LiveState): Promise<Partial<SideQue
 
   try {
     const ai = getAI();
-    const model = ai.getGenerativeModel({ model: "gemini-2.5-flash" }, { apiVersion: 'v1' });
+    const model = ai.getGenerativeModel({ model: "gemini-1.5-flash" }, { apiVersion: 'v1' });
     const response = await model.generateContent(prompt);
     return JSON.parse(response.response.text().trim());
   } catch (error) {
@@ -88,7 +90,7 @@ export async function generateAIKeyMoment(state: LiveState): Promise<Partial<Key
   
     try {
       const ai = getAI();
-      const model = ai.getGenerativeModel({ model: "gemini-2.5-flash" }, { apiVersion: 'v1' });
+      const model = ai.getGenerativeModel({ model: "gemini-1.5-flash" }, { apiVersion: 'v1' });
       const response = await model.generateContent(prompt);
       return JSON.parse(response.response.text().trim());
     } catch (error) {

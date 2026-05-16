@@ -69,22 +69,37 @@ export default function QuestLog({ quests, onComplete, theme }: QuestLogProps) {
                     </button>
                   ))}
 
-                  {quest.type === 'PREDICTION' && quest.options && quest.options.map((option, idx) => (
-                    <button
-                      key={idx}
-                      disabled={quest.isCompleted}
-                      onClick={() => onComplete(quest.id, idx)}
-                      className={`text-left w-full p-2 border-2 text-[9px] font-bold transition-all uppercase flex items-center justify-between group/opt ${
-                        quest.isCompleted && quest.userAnswer === idx
-                          ? 'border-orange-500 bg-orange-500/20 text-orange-400'
-                          : theme === 'dark' ? 'border-white/10 hover:border-orange-400' : 'border-black/10 hover:border-orange-600'
-                      }`}
-                    >
-                      {option}
-                      {!quest.isCompleted && <ChevronRight className="w-3 h-3 opacity-0 group-hover/opt:opacity-100" />}
-                      {quest.isCompleted && quest.userAnswer === idx && <div className="text-[8px] font-black italic">ESTIMATED</div>}
-                    </button>
-                  ))}
+                  {quest.type === 'PREDICTION' && quest.options && quest.options.map((option, idx) => {
+                    const isSelected = quest.userAnswer === idx;
+                    const outcome = quest.predictionOutcome;
+                    
+                    let statusClasses = theme === 'dark' ? 'border-white/10 hover:border-orange-400' : 'border-black/10 hover:border-orange-600';
+                    if (quest.isCompleted && isSelected) {
+                      if (outcome === 'WON') statusClasses = 'border-green-500 bg-green-500/20 text-green-400';
+                      else if (outcome === 'LOST') statusClasses = 'border-red-500 bg-red-500/20 text-red-500';
+                      else statusClasses = 'border-orange-500 bg-orange-500/20 text-orange-400';
+                    } else if (quest.isCompleted) {
+                      statusClasses = 'border-white/5 opacity-40';
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={quest.isCompleted}
+                        onClick={() => onComplete(quest.id, idx)}
+                        className={`text-left w-full p-2 border-2 text-[9px] font-bold transition-all uppercase flex items-center justify-between group/opt ${statusClasses}`}
+                      >
+                        {option}
+                        {!quest.isCompleted && <ChevronRight className="w-3 h-3 opacity-0 group-hover/opt:opacity-100" />}
+                        {quest.isCompleted && isSelected && (
+                          <div className="flex items-center gap-2">
+                             <span className="text-[8px] font-black italic">{outcome === 'PENDING' ? 'ESTIMATED' : outcome}</span>
+                             {outcome === 'WON' && <Trophy className="w-3 h-3" />}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
 
 
                   {quest.type === 'QUIZ' && quest.options && quest.options.map((option, idx) => {

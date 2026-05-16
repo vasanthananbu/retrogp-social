@@ -146,6 +146,15 @@ export interface KeyMoment {
   message: string;
 }
 
+export interface LeaderboardEntry {
+  userId: string;
+  username: string;
+  xp: number;
+  level: number;
+  wins: number;
+  rank: number;
+}
+
 export interface LiveState {
   drivers: Record<number, Driver>;
   positions: Record<number, number>;
@@ -170,6 +179,7 @@ export interface LiveState {
     lastActivityDate?: string;
   };
   alliance?: FanAlliance;
+  leaderboard: LeaderboardEntry[];
   lastUpdate: string;
   session: Session | null;
 }

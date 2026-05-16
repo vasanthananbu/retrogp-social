@@ -16,6 +16,7 @@ import RewardCabinet from './components/RewardCabinet';
 import SocialFeed from './components/SocialFeed';
 import FanAlliance from './components/FanAlliance';
 import AuthOverlay from './components/AuthOverlay';
+import Leaderboard from './components/Leaderboard';
 import * as geminiService from './services/geminiService';
 import { Trophy, Radio, Activity, Map, Timer, MessageSquare, Swords, Sun, Moon, Zap, Shield, Star, Crown, Users, Send, TrendingUp, User, LogOut } from 'lucide-react';
 
@@ -59,6 +60,13 @@ export default function App() {
       progress: 85,
       activeBuff: '2X XP DATA BOOST'
     },
+    leaderboard: [
+      { userId: '1', username: 'NEON_RIDER', xp: 12500, level: 13, wins: 42, rank: 1 },
+      { userId: '2', username: 'GRID_PHANTOM', xp: 11200, level: 12, wins: 38, rank: 2 },
+      { userId: '3', username: 'CYBER_PIT', xp: 9800, level: 10, wins: 31, rank: 3 },
+      { userId: '4', username: 'DATA_DRIFTER', xp: 8500, level: 9, wins: 25, rank: 4 },
+      { userId: '5', username: 'VOID_STRAT', xp: 7200, level: 8, wins: 19, rank: 5 }
+    ],
     lastUpdate: new Date().toISOString(),
     session: null
   });
@@ -295,6 +303,87 @@ export default function App() {
     });
   };
 
+  const resolvePredictions = () => {
+    setState(prev => {
+      const pendingPredictions = prev.sideQuests.filter(q => q.type === 'PREDICTION' && q.isCompleted && q.predictionOutcome === 'PENDING');
+      if (pendingPredictions.length === 0) return prev;
+
+      let xpGainTotal = 0;
+      let newWins = 0;
+      const updatedQuests = prev.sideQuests.map(q => {
+        if (q.type === 'PREDICTION' && q.isCompleted && q.predictionOutcome === 'PENDING') {
+          // Logic to resolve prediction based on race state
+          // For now, let's simulate some logic:
+          // If it was "Safety Car" prediction, check key moments
+          const hasSafetyCar = prev.keyMomentHistory.some(m => m.message.includes('SAFETY CAR'));
+          const hasYellowFlag = prev.keyMomentHistory.some(m => m.message.includes('YELLOW FLAG'));
+          
+          let won = false;
+          if (q.title.includes('SAFETY CAR') || q.description.includes('SAFETY CAR')) {
+            const betYes = q.userAnswer === 0;
+            won = betYes ? hasSafetyCar : !hasSafetyCar;
+          } else if (q.title.includes('PODIUM') || q.description.includes('PODIUM')) {
+             // Randomly resolve podium predictions for now to show the feature
+             won = Math.random() > 0.5;
+          } else {
+             won = Math.random() > 0.4; // Default random win for other predictions
+          }
+
+          if (won) {
+            xpGainTotal += 500;
+            newWins += 1;
+            setTimeout(() => addNotification(`PREDICTION WON: ${q.title}! +500 XP`, 'AWARD'), 100);
+            return { ...q, predictionOutcome: 'WON' as const };
+          } else {
+            setTimeout(() => addNotification(`PREDICTION LOST: ${q.title}`, 'WARNING'), 100);
+            return { ...q, predictionOutcome: 'LOST' as const };
+          }
+        }
+        return q;
+      });
+
+      if (xpGainTotal === 0) return { ...prev, sideQuests: updatedQuests };
+
+      const nextXp = prev.fanStats.xp + xpGainTotal;
+      const nextLevel = Math.floor(nextXp / 1000) + 1;
+      
+      // Update leaderboard with user's new stats
+      const userEntry = prev.leaderboard.find(l => l.userId === (prev.currentUser?.id || 'guest'));
+      let nextLeaderboard = [...prev.leaderboard];
+      
+      if (userEntry) {
+        nextLeaderboard = nextLeaderboard.map(l => 
+          l.userId === userEntry.userId 
+            ? { ...l, xp: nextXp, level: nextLevel, wins: l.wins + newWins }
+            : l
+        );
+      } else if (prev.currentUser) {
+        nextLeaderboard.push({
+          userId: prev.currentUser.id,
+          username: prev.currentUser.username,
+          xp: nextXp,
+          level: nextLevel,
+          wins: newWins,
+          rank: nextLeaderboard.length + 1
+        });
+      }
+      
+      // Sort leaderboard
+      nextLeaderboard.sort((a, b) => b.xp - a.xp).forEach((l, i) => l.rank = i + 1);
+
+      return {
+        ...prev,
+        sideQuests: updatedQuests,
+        fanStats: {
+          ...prev.fanStats,
+          xp: nextXp,
+          level: nextLevel
+        },
+        leaderboard: nextLeaderboard
+      };
+    });
+  };
+
   const fetchData = async () => {
     try {
       if (isSimulation) {
@@ -405,6 +494,7 @@ export default function App() {
             }
           };
         });
+        resolvePredictions();
         setLoading(false);
         return;
       }
@@ -584,6 +674,7 @@ export default function App() {
           lastUpdate: new Date().toISOString()
         };
       });
+      resolvePredictions();
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -955,11 +1046,13 @@ export default function App() {
               </button>
            </div>
 
-           <RewardCabinet rewards={state.fanStats.rewards} theme={theme} />
-           
-           <div className="mt-4">
-              <QuestLog quests={state.sideQuests} onComplete={completeQuest} theme={theme} />
-           </div>
+            <Leaderboard entries={state.leaderboard} theme={theme} />
+
+            <RewardCabinet rewards={state.fanStats.rewards} theme={theme} />
+            
+            <div className="mt-4">
+               <QuestLog quests={state.sideQuests} onComplete={completeQuest} theme={theme} />
+            </div>
         </div>
 
       </div>
